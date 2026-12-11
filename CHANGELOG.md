@@ -4,7 +4,111 @@ All notable changes to this project are recorded here. The format follows
 the sibling projects: versioned sections with dated entries, newest first.
 Codename: Quarantine (7dtd-wasm).
 
-## Unreleased
+## [0.6.0] - 2026-11-05
+
+This release retargets the net48 bridge and the sample guests to V3.4.0 b10
+and fixes a shutdown fault the new build exposes. The game moved from 3.3 to
+3.4: it adds two wire packages, flattens carry capacity to 96 and adds a
+trader drone-recovery path, but every member the bridge binds to is still
+present with the same signature. What did change is the exit path: a server
+with the zdtd `fps_bot` guest loaded faulted after `OnApplicationQuit`.
+
+### Fixed
+
+- A V3.4.0 b10 dedicated server with `fps_bot` running died with SIGSEGV on
+  shutdown, after the world had saved and cleaned up (`Caught fatal signal -
+  signo:11` after `OnApplicationQuit`, Wasmtime's trap handler in frame 0).
+  Isolation runs narrowed it to the bot path: stock V3.4.0 exits clean, the
+  four guests without `fps_bot` exit clean, `hello` alone exits clean, and
+  `fps_bot` alone faults. The bridge now registers
+  `ModEvents.WorldShuttingDown` and `ModEvents.GameShutdown` and calls
+  `BridgeHost.Shutdown()`: each guest's shutdown export runs, the bots the
+  servant created are despawned while the world is still intact, and the
+  engine is disposed. The repaired five-guest run exits with no fatal signal
+  and logs `released 4 bot(s)` plus the run summary. `tools/targetcheck` pins
+  both ModEvents fields, so a game update that moves them fails the gate.
+- `BotServant`'s pooled sense record array was never constructed. It was
+  `new EntityRecord[MaxSenseRecords]`, all null, and the sense scan assigned
+  into those slots, so the first alive entity threw
+  `NullReferenceException` in `WriteSenseLocked` and every unmodified zdtd
+  brain got zero snapshots. The pooling commit postdates the b14 bot
+  evidence, so the V3.3.0 b18 live run was the first to exercise it. The
+  constructor now constructs the slots once. Evidence and residuals:
+  `docs/ACCEPTANCE.md`.
+
+### Changed
+
+- Retargeted the game pin to V3.4.0 b10. `make bridge-check` passes against
+  the new dedicated install with all 49 checks present, the net48 bridge
+  compiles against it, and the five-guest live run recorded in
+  `docs/ACCEPTANCE.md` exercises the tick and join patches, world time,
+  settings, chat, the sense path and the bot servant. The guest set ran with
+  zero sense failures, zero traps and zero fuel exhaustion; the b18 live
+  acceptance stays in that document as dated history.
+
+## [0.5.0] - 2026-10-25
+
+This release retargets the net48 bridge and the sample guests to V3.3.0 b18
+and gives host-side module initialization its own fuel budget. Both change
+behaviour, not only compatibility.
+
+V3.3.0 b18 removed `Equipment.GetItems()`. `BotServant.WearsGlider` now walks
+`Equipment.GetSlotCount()` and `Equipment.GetSlotItem(i)`, and
+`tools/targetcheck` pins those two members. `CmdWasm` had to override
+`ConsoleCmdAbstract.DefaultPermissionLevel` as a property rather than an
+accessor method, and `GameTickHook` had to pass the clock value instead of
+the clock accessor, so the bridge compiles again and the tick hook runs. The
+bridge targets V3.3.0 b18, so a dedicated server on an older build is not a
+supported target for this release.
+
+Wasmtime runs module initialization as metered wasm. The host now arms
+`InstantiationFuel` (10,000,000 instructions) before instantiating, separate
+from `FuelPerCall`, which stays per call and is not shrunk by a module's
+`limits.fuel_per_call`. A module whose initialization is not constant-folded
+now loads on every platform, and a startup that exhausts the load budget
+fails the load while the host stays healthy.
+
+### Fixed
+
+- The net48 bridge did not compile against a game install. `CmdWasm`
+  overrode `ConsoleCmdAbstract.get_DefaultPermissionLevel` as a method, but
+  the assembly exposes `DefaultPermissionLevel` as a property, so C# refused
+  the override, and `GameTickHook` passed `BridgeHost.ClockMs` (a `Func<int>`)
+  where the rate limiter takes the millisecond value. `make bridge-check`
+  stayed green through both because it matches metadata by name and never
+  compiles the bridge. Both now build.
+- Module loads failed on Windows with `all fuel consumed by WebAssembly`.
+  Wasmtime 48 runs module initialization as metered wasm (the synthesized
+  startup function), and the host instantiated each store with no fuel armed,
+  so any initialization it could not constant-fold trapped the instantiation
+  before the first guest call. The load now arms a fixed 10,000,000
+  instruction budget before instantiating; a startup that exhausts it fails
+  the load and the host stays healthy. A regression test loads a module with
+  a passive element segment and one with a looping `(start ...)`.
+- `make toolchain` left no `cargo` in `.cargo/bin` on a fresh clone or on a
+  CI runner. rustup writes its proxies only into the CARGO_HOME of the
+  rustup installation it is itself installed in, so installing the toolchain
+  into the in-project `RUSTUP_HOME` was enough for `rustup` but not for
+  `make samples`/`make samples-check`, which run `$(CURDIR)/.cargo/bin/cargo`.
+  The target now links the rustup proxies it needs into the in-project
+  CARGO_HOME, disables rustup's self-update in the in-project RUSTUP_HOME so
+  a pinned toolchain does not also pull a new rustup, and honours
+  `RUSTUP=/path/to/rustup` in its guard.
+- `WasmSettingsProviderTests.FixedFileIsPickedUpAfterAFailure` relied on two
+  same-length writes getting different filesystem timestamps, which is not
+  guaranteed, and failed on the Windows runner. Both revisions now carry
+  pinned mtimes so the test measures the retry-after-failure path instead of
+  the filesystem clock.
+
+### Changed
+
+- Retargeted the game pin to V3.3.0 b18. `Equipment.GetItems` was removed
+  from the assembly, so `BotServant.WearsGlider` walks
+  `Equipment.GetSlotCount()` and `Equipment.GetSlotItem(i)`, and
+  `tools/targetcheck` pins those two members plus the
+  `ConsoleCmdAbstract.DefaultPermissionLevel` property. The live acceptance
+  evidence stays as dated history: it was recorded on V 3.1.0 b14 and
+  V3.2.0 b9, and no live run has happened on b18.
 
 ## [0.4.0] - 2026-09-28
 

@@ -42,7 +42,7 @@ jobs:
       # Actions pinned by full commit SHA (tag in comment) so a moved tag or a
       # compromised major-version release cannot inject code into the pipeline.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           # global.json is the machine-readable declaration of the SDK the
           # tree builds against, so the runner installs what that file pins
@@ -95,15 +95,11 @@ jobs:
       # "ruff check tools" so local and CI never disagree on rule sets. The
       # version comes from pyproject.toml through the Makefile, the one
       # place it is declared, so a bump there cannot leave this step
-      # installing a ruff the gate then rejects. --no-deps keeps the runner
-      # from resolving anything beside the one wheel (ruff ships no runtime
-      # dependencies), and --only-binary refuses a source distribution,
-      # which would build the linter from a fetched sdist here.
+      # installing a ruff the gate then rejects. --no-build refuses a source
+      # distribution, which would build the linter from a fetched sdist here.
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Install ruff (pinned)
-        # Quoted because the bare form carries a ": " free but colon-dense
-        # argument (--only-binary=:all:), which stricter YAML readers reject
-        # as a mapping inside a plain scalar.
-        run: 'python3 -m pip install --quiet --no-deps --only-binary=:all: "ruff==$(make ruff-version)"'
+        run: uv tool install --no-build "ruff==$(make ruff-version)"
       - name: Make sure shellcheck is on PATH
         # check-ci lints the bash under evidence/ with shellcheck, and the
         # ubuntu runner image ships it. This step only matters if a future
@@ -137,7 +133,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           # The same manifest-pinned SDK the linux job installs, so the
           # two platforms compile the library with one toolchain.

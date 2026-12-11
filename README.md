@@ -1,6 +1,10 @@
-# 🧫 Quarantine (7DTD WasmHost)
+# 🧫 Quarantine (WasmHost)
 
 > **Part of [HordeForge](https://github.com/hordeforge)**: High-Performance Systems Engineering for 7 Days to Die.
+
+![CI](https://github.com/hordeforge/7dtd-wasm/actions/workflows/ci.yml/badge.svg)
+![license](https://img.shields.io/github/license/hordeforge/7dtd-wasm)
+![release](https://img.shields.io/github/v/release/hordeforge/7dtd-wasm)
 
 > **EXPERIMENT.** This project is an experiment: the ABI and host API are
 > expected to change, the in-game bridge has run live only inside a
@@ -19,7 +23,9 @@ process.
 
 - **Fuel**: every guest call (on_enable, on_tick, on_player_join,
   on_shutdown) gets a fixed instruction budget; a burning loop stops at the
-  budget and reports `FuelExhausted`.
+  budget and reports `FuelExhausted`. Module initialization at load runs
+  under its own fixed budget, so a startup that never returns fails the load
+  instead of holding the server.
 - **Memory**: a guest's declared memory maximum is checked at load time
   against the host cap; oversized modules are rejected.
 - **Module size**: a .wasm file larger than the cap is refused.
@@ -331,8 +337,8 @@ per release.
 
 - [x] Host library: load, dispatch, fuel, memory cap, traps (tested)
 - [x] Rust guest SDK (`guest-common`) plus C and Zig sample guests
-- [x] net48 bridge compiles against V3.1.0 and all targets are verified
-- [x] In-game acceptance on a live dedicated server (docker container, fresh steamcmd install, V 3.1.0 b14)
+- [x] net48 bridge compiles against V3.4.0 b10 and all targets are verified
+- [x] In-game acceptance on live dedicated servers: V 3.1.0 b14 in a docker container, V3.3.0 b18 and V3.4.0 b10 as reflink copies of the local install
 - [x] Unmodified zdtd fps_bot runs: sense, queue, and the bot servant drive live bots in combat
 - [ ] ABI stability review before anything is called stable
 

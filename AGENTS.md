@@ -68,9 +68,13 @@ make check-ci       # doccheck, versioncheck, packcheck, apicheck, the tools
                     # test, pack (what CI runs)
 ```
 
-Known gaps (stated honestly): the bridge has run inside a live dedicated
-server only in a docker container (acceptance succeeded; fresh steamcmd
-install, V 3.1.0 b14); the native install on this machine crashes at boot,
-so it was not used. Evidence: `evidence/acceptance-1/` and
+Known gaps (stated honestly): the bridge runs live in the stock V3.4.0 b10
+dedicated server on this machine (`.scratch` reflink copy, separate config
+and userdata): five guests loaded and ticked, the unmodified zdtd brains
+spawned bodies and fired, and shutdown disposes the host and its bots
+instead of faulting. Player join dispatch and the parachute glide need a
+real player and were not driven on V3.4.0; they remain b14/b9 evidence. The
+b18 live run is dated history in the same document. Evidence:
+`evidence/acceptance-1/`, `evidence/playtest-1/`, and
 `docs/ACCEPTANCE.md`. The host library and all sandbox guarantees are
 covered by the test suite.
