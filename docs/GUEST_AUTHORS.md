@@ -155,7 +155,7 @@ called; wait for the stage 3 wiring (docs/ABI.md) before relying on it.
 
 ## Writing a guest in C (with zig)
 
-C guests are compiled with the zig compiler (`zig cc`, no libc, no entry
+C guests are compiled with Zig 0.17.1 (`zig cc`, no libc, no entry
 point). The reference implementation is `samples/guest-boss/guest-boss.c`:
 
 ```bash
@@ -184,7 +184,7 @@ the data section are readable by the host through `(pointer, length)`.
 
 ## Writing a guest in Zig
 
-Zig guests are compiled with `zig build-exe` targeting `wasm32-wasi`
+Zig guests are compiled with Zig 0.17.1 using `zig build-exe` targeting `wasm32-wasi`
 (reference: `samples/guest-boss-zig/src/main.zig`):
 
 ```bash
@@ -193,15 +193,18 @@ make boss-zig
 
 Imports use `extern "hordeforge"` (the library string becomes the wasm
 import module; the function name must match the ABI import name exactly),
-and exports use `@export` with the exact ABI names. The build needs
-`-fno-entry` (no main) plus `-rdynamic`, which keeps the `@export`'ed
-symbols from being dead-code eliminated in release builds:
+and `export fn` declares hooks directly under their ABI names with the C
+calling convention. The build uses `-fno-entry` for a module without a main
+function and passes `--export=<hook>` for each hook to retain it in release
+builds.
 
 ```zig
 extern "hordeforge" fn log(level: i32, ptr: i32, len: i32) void;
 
-comptime {
-    @export(&modOnEnable, .{ .name = "on_enable" });
+export fn on_enable() i32 {
+    const message = "mod loaded";
+    log(1, @intCast(@intFromPtr(message.ptr)), message.len);
+    return 0;
 }
 ```
 

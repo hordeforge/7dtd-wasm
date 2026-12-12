@@ -91,6 +91,18 @@ jobs:
       # default set, which is what makes samples-check a lint gate.
       - name: Install the guest toolchain into the in-project rustup home
         run: make toolchain
+      - name: Install pinned Zig for the C and Zig guests
+        shell: bash
+        run: |
+          version="$(make zig-version)"
+          archive="zig-x86_64-linux-$version.tar.xz"
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://ziglang.org/download/$version/$archive" -o "$RUNNER_TEMP/$archive"
+          cd "$RUNNER_TEMP" || exit
+          # SHA-256 from Zig's download index for the pinned x86_64 Linux release.
+          echo "3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a  $archive" | sha256sum --check
+          tar -xf "$archive"
+          echo "$RUNNER_TEMP/${archive%.tar.xz}" >> "$GITHUB_PATH"
       # Pinned to the same ruff version developers run locally via
       # "ruff check tools" so local and CI never disagree on rule sets. The
       # version comes from pyproject.toml through the Makefile, the one
@@ -110,7 +122,7 @@ jobs:
             || sudo apt-get install -y --no-install-recommends shellcheck
       # check-ci is the game-free half of check: doccheck, the tools unit
       # tests, the tools lint and format gates, the shell lint gate, the
-      # guest lint gate, the host build, and the host test suite.
+      # guest builds and lint gates, the host build, and the host test suite.
       # bridge and bridge-check need a dedicated server install and cannot run
       # on a hosted runner; that half is proven on a developer host.
       - run: make check-ci

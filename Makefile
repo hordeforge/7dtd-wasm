@@ -2,7 +2,7 @@
 
 # Toolchains. The workspace uses net8.0 for tooling and net48 for in-game
 # mod DLLs; guests are built with an in-project rustup toolchain so nothing
-# is installed system-wide. The C guest is built with the zig compiler.
+# is installed system-wide. The C and Zig guests are built with Zig.
 # Both non-.NET toolchains are pinned: the Rust channel in
 # samples/rust-toolchain.toml (which RUST_TOOLCHAIN below reads) and the zig
 # release in ZIG_VERSION (which require_zig checks before compiling).
@@ -79,14 +79,14 @@ define require_cargo
 	  exit 1; }
 endef
 define require_zig
-	@command -v $(ZIG) >/dev/null 2>&1 || { \
+	@command -v "$(ZIG)" >/dev/null 2>&1 || { \
 	  echo "make: zig not found on PATH ($(ZIG))."; \
 	  echo "  The C and Zig guests are compiled with zig; install it from https://ziglang.org/download/"; \
 	  echo "  or point the Makefile at it with: make ZIG=/path/to/zig <target>"; \
-	  echo "  Every other target, including 'make test', runs without it."; \
+	  echo "  'make build' and 'make test' run without it."; \
 	  exit 1; }
-	@$(ZIG) version | grep -qx '$(ZIG_VERSION)' || { \
-	  echo "make: zig $(ZIG_VERSION) builds the guests, but $(ZIG) reports $$( $(ZIG) version )."; \
+	@"$(ZIG)" version | grep -Fqx '$(ZIG_VERSION)' || { \
+	  echo "make: zig $(ZIG_VERSION) builds the guests, but $(ZIG) reports $$("$(ZIG)" version)."; \
 	  echo "  Install the pinned release from https://ziglang.org/download/, or point the"; \
 	  echo "  Makefile at another one with: make ZIG=/path/to/zig $(1)"; \
 	  exit 1; }
@@ -236,13 +236,10 @@ WASMTIME_VERSION = $(shell $(PYTHON) tools/pinned.py wasmtime)
 # as WASMTIME_VERSION above. Bump it by editing that file.
 RUST_TOOLCHAIN = $(shell $(PYTHON) tools/pinned.py rust)
 
-# The zig release the C and Zig guests compile against, as declared by
-# require_zig below. The Zig guest is source that only builds on the pinned
-# release, so a different zig has to fail by name instead of producing a
-# module the host then rejects at load.
-ZIG_VERSION := 0.16.0
+# Compiler pin shared by the guest recipes and the CI installer.
+ZIG_VERSION := 0.17.1
 
-.PHONY: help build test test-list test-tools tools-check shell-check toolchain ruff-version samples samples-check boss boss-zig fixtures bridge bridge-check dist pack locks sbom api-baseline check check-ci clean
+.PHONY: help build test test-list test-tools tools-check shell-check toolchain ruff-version zig-version samples samples-check boss boss-zig fixtures bridge bridge-check dist pack locks sbom api-baseline check check-ci clean
 
 help:
 	@echo "Targets:"
@@ -425,6 +422,9 @@ api-baseline:
 ruff-version:
 	@echo $(RUFF_VERSION)
 
+zig-version:
+	@echo $(ZIG_VERSION)
+
 # Compile guests from inside samples/ on purpose: cargo discovers
 # config by walking up from the current directory, and the workspace
 # [lints] in samples/Cargo.toml deny every default rustc warning.
@@ -454,7 +454,8 @@ samples-check:
 
 # The C guest (samples/guest-boss) is compiled with zig to wasm32-wasi
 # (preview 1). -nostdlib keeps it free of WASI libc imports; --max-memory
-# declares the 32 MiB maximum the host requires.
+# declares the 32 MiB maximum the host requires. Keep its debug paths
+# relative to the repository root so fixtures match across checkouts.
 #
 # The warning set is the guest's lint gate, and it is the same posture the
 # other two languages get: rustc warnings and clippy are denied in
@@ -467,12 +468,13 @@ boss: C_WARNINGS = -Wall -Wextra -Wpedantic -Werror -Wshadow -Wundef -Wcast-qual
 boss:
 	$(call require_zig,boss)
 	mkdir -p samples/target
-	$(ZIG) cc -target wasm32-wasi -O2 -nostdlib $(C_WARNINGS) -Wl,--no-entry \
+	"$(ZIG)" cc -target wasm32-wasi -O2 -nostdlib -fdebug-compilation-dir=. \
+	  $(C_WARNINGS) -Wl,--no-entry \
 	  -Wl,--max-memory=33554432 -Wl,-z,stack-size=1048576 \
 	  -o samples/target/guest-boss.wasm samples/guest-boss/guest-boss.c
 
-# Zig guest (zig 0.16): -rdynamic keeps the @export'ed symbols in the
-# -fno-entry module (without it everything is dead-code eliminated).
+# Zig guest: retain only the ABI hooks. Zig 0.17.1's -rdynamic also
+# exports the internal __stack_pointer global.
 # Like the C guest, the module is emitted straight into samples/target/
 # so no build artifact lands inside a guest source directory.
 #
@@ -482,10 +484,11 @@ boss:
 # ships the formatter, so this adds no second tool to install.
 boss-zig:
 	$(call require_zig,boss-zig)
-	$(ZIG) fmt --check samples/guest-boss-zig/
+	"$(ZIG)" fmt --check samples/guest-boss-zig/
 	mkdir -p samples/target
-	cd samples/guest-boss-zig && $(ZIG) build-exe src/main.zig \
-	  -target wasm32-wasi -O ReleaseSmall -fno-entry -fstrip -rdynamic \
+	cd samples/guest-boss-zig && "$(ZIG)" build-exe src/main.zig \
+	  -target wasm32-wasi -O ReleaseSmall -fno-entry -fstrip \
+	  --export=on_enable --export=on_tick --export=on_player_join \
 	  --max-memory=33554432 -femit-bin=../target/guest-boss-zig.wasm
 
 fixtures: samples boss boss-zig
@@ -643,6 +646,7 @@ check-ci:
 	ruff format --check evidence
 	$(MAKE) shell-check
 	$(MAKE) samples-check
+	$(MAKE) boss boss-zig
 	$(MAKE) build
 	$(MAKE) test
 	$(MAKE) pack
