@@ -4,6 +4,18 @@ All notable changes to this project are recorded here. The format follows
 the sibling projects: versioned sections with dated entries, newest first.
 Codename: Quarantine (7dtd-wasm).
 
+## [0.7.0] - 2026-12-12
+
+### Changed
+
+- Build the C and Zig sample guests with Zig 0.17.1 and regenerate their
+  fixtures. To rebuild the samples or stage the modlet, install Zig 0.17.1
+  or set `ZIG` to its executable. Existing guests use the same ABI.
+- Build both samples and check Zig formatting in Linux CI and the release gate.
+  Explicit Zig hook exports preserve the WebAssembly interface, and C guest
+  debug paths are relative to the checkout.
+- Update the .NET test SDK, xUnit adapter, and Linux and Windows CI actions.
+
 ## [0.6.0] - 2026-11-05
 
 This release retargets the net48 bridge and the sample guests to V3.4.0 b10
