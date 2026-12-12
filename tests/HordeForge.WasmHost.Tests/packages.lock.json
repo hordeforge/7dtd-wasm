@@ -49,8 +49,8 @@
       },
       "Wasmtime": {
         "type": "Transitive",
-        "resolved": "48.0.2",
-        "contentHash": "BBqIEIPSTQ5cCVfxk6kH4lYSwNiMQ8Bf2F8Sy1I8N0JkvrWYoqhG3ro41R3JhNStIs0tVbqajBXXKnahyxHn0g=="
+        "resolved": "50.0.1",
+        "contentHash": "YLMAwzmjCkpsA2dPzO91tcG12PTO2tt6eQw1pcMwMTujHpcn2RlPmvF8id++5V+3gI/qTkI/aWPnrwaeaXCyhA=="
       },
       "xunit.abstractions": {
         "type": "Transitive",
@@ -95,7 +95,7 @@
       "hordeforge.wasmhost": {
         "type": "Project",
         "dependencies": {
-          "Wasmtime": "[48.0.2, )"
+          "Wasmtime": "[50.0.1, )"
         }
       }
     }
