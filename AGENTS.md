@@ -64,8 +64,8 @@ make dist           # assemble dist/Mods/1_HordeForge_WasmHost + sample guests
 make pack           # pack the host library as a NuGet package under artifacts/
 make check          # everything check-ci runs, plus bridge and bridge-check
 make check-ci       # doccheck, versioncheck, packcheck, apicheck, the tools
-                    # unit tests, ruff lint, shellcheck, samples-check, build,
-                    # test, pack (what CI runs)
+                    # unit tests, ruff lint, shellcheck, samples-check, boss,
+                    # boss-zig, build, test, pack (what CI runs)
 ```
 
 Known gaps (stated honestly): the bridge runs live in the stock V3.4.0 b10

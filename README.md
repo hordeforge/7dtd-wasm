@@ -155,9 +155,9 @@ machine, and `make help` names what each one is missing before it fails:
 
 | Target | Needs |
 |---|---|
-| `make fixtures` | `make toolchain` (the in-project rustup), zig, and the `zdtd-server` checkout as a sibling |
+| `make fixtures` | `make toolchain` (the in-project rustup), Zig 0.17.1, and the `zdtd-server` checkout as a sibling |
 | `make samples` / `make samples-check` | `make toolchain` |
-| `make boss` / `make boss-zig` | zig |
+| `make boss` / `make boss-zig` | Zig 0.17.1 |
 | `make dist` | everything `make fixtures` needs, plus a .NET 8 SDK, Python 3, and a 7 Days to Die Dedicated Server install at `GAME_DIR` |
 | `make bridge` / `make bridge-check` | a .NET 8 SDK and a dedicated server install at `GAME_DIR` |
 | `make pack` | a .NET 8 SDK and Python 3 |
@@ -201,7 +201,7 @@ load, reports every 100 ticks, and sends a chat greeting every 1000 ticks.
 
 The Makefile drives a POSIX shell (GNU make plus `sh`): the in-project
 `cargo` (installed by `make toolchain`, on the channel pinned in
-`samples/rust-toolchain.toml`) for the Rust guests, `zig 0.16.0` for the C
+`samples/rust-toolchain.toml`) for the Rust guests, `zig 0.17.1` for the C
 and Zig guests (a different release is rejected by name before the compile),
 and Python 3 for the tools gate, resolved as `python3` or as
 `python` where that is the interpreter name. `GAME_DIR` defaults to `7 Days to Die

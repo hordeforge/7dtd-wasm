@@ -42,7 +42,7 @@ make bridge        # net48 bridge against GAME_DIR
 make bridge-check  # game targets must pass after any game update
 make check         # everything check-ci runs, plus bridge and bridge-check
 make check-ci      # docs, version, pack and API gates + sbom tests + tools lint
-                   # + shell lint + guest lint + build + test + pack
+                   # + shell lint + guest builds and lint + build + test + pack
                    # (no game install needed)
 
 # Dependency changes: bump the PackageReference, then regenerate every
@@ -60,7 +60,8 @@ files stale and locked restore fails on the next `make check`.
 
 `make check-ci` is the full gate for anything that does not touch the game
 bridge, and it is what CI runs, so it is the shortest honest answer to "is my
-change shippable?". `make check` adds the two targets that need a dedicated
+change shippable?". Both gates use the Zig version printed by `make zig-version`
+to build the C and Zig guests. `make check` adds the two targets that need a dedicated
 server install. `make help` lists every target and what it needs.
 
 The gate is split by what a change touches, so you do not pay for the half you
