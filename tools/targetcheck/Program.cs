@@ -169,7 +169,8 @@ namespace TargetCheck
             // the glide flag is armed so the landing is safe.
             CheckType(md, "EntityBuffs", t =>
             {
-                CheckMethod(md, t, "AddBuff", "BuffStatus(string, int, bool, bool, float)", isStatic: false);
+                // V3.5.0 appended the instigator item name to AddBuff.
+                CheckMethod(md, t, "AddBuff", "BuffStatus(string, int, bool, bool, float, string)", isStatic: false);
                 CheckMethod(md, t, "RemoveBuff", "void(string, int, bool)", isStatic: false);
                 CheckMethod(md, t, "HasBuff", "bool(string)", isStatic: false);
             });
@@ -251,8 +252,9 @@ namespace TargetCheck
 
             // Shutdown hooks (ModApi.RegisterShutdownHooks): the bridge
             // stops the host and despawns its bots before the game tears the
-            // world down, which is what keeps a V3.4.0 exit from faulting
-            // after OnApplicationQuit. Both events are fields on ModEvents.
+            // world down, which is what keeps a server exit from faulting
+            // after OnApplicationQuit (seen on V3.4.0). Both events are
+            // fields on ModEvents.
             CheckType(md, "ModEvents", t =>
             {
                 CheckFieldOrProperty(md, t, "WorldShuttingDown", isStatic: true);

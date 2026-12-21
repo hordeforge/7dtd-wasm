@@ -4,6 +4,46 @@ All notable changes to this project are recorded here. The format follows
 the sibling projects: versioned sections with dated entries, newest first.
 Codename: Quarantine (7dtd-wasm).
 
+## [0.8.0] - 2026-12-21
+
+This release retargets the net48 bridge to V3.5.0 b16. The dedicated
+assembly moved from sha256 `00a962dbb...` to `1c29d6724...` (11809792
+bytes, buildid `27247313`). Every bridge target is present except
+`EntityBuffs.AddBuff`, which gained a trailing `string instigatorItemName`
+parameter: the glide buff call now passes `string.Empty` and
+`tools/targetcheck` pins the new signature. The save format and the rest
+of the server-side API the bridge binds to are unchanged. The Steam
+client remains V3.4.0 b10 and was not re-extracted, so the evidence here
+is dedicated-server only.
+
+### Fixed
+
+- `EntityBuffs.AddBuff` in V3.5.0 takes
+  `BuffStatus(string, int, bool, bool, float, string)`. Without the new
+  argument the bridge would not compile against the new dedicated DLL;
+  the glide buff call passes an empty instigator item name because no
+  item applied it. `tools/targetcheck` now checks the six-argument
+  signature.
+
+### Changed
+
+- Retargeted the game pin to V3.5.0 b16. `make bridge-check` passes
+  against the new dedicated install with all 49 checks present, the
+  net48 bridge compiles against it, and a five-guest live run in
+  `docs/ACCEPTANCE.md` exercises both Harmony patches, world time,
+  settings, chat, sense and the bot servant: five guests loaded, the
+  unmodified zdtd brains spawned 8 bots and fired, with zero sense
+  failures, zero traps and zero fuel exhaustion. Shutdown runs the guest
+  shutdown exports, despawns the bots and exits without a fatal signal.
+  The V3.4.0 b10 acceptance stays in that document as dated history.
+- Refresh `src/GameBridge/packages.lock.json` to Wasmtime 50.0.1 so the
+  bridge's locked restore matches the Wasmtime reference the host project
+  already carried.
+- Shutdown before the world finishes loading remains unproven: the
+  accidental closed-stdin early-quit run logged the shutdown hooks and
+  then died with SIGSEGV after `OnApplicationQuit`. The cause was not
+  diagnosed; the normal post-load shutdown passes.
+
 ## [0.7.0] - 2026-12-12
 
 ### Changed

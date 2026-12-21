@@ -68,13 +68,15 @@ make check-ci       # doccheck, versioncheck, packcheck, apicheck, the tools
                     # boss-zig, build, test, pack (what CI runs)
 ```
 
-Known gaps (stated honestly): the bridge runs live in the stock V3.4.0 b10
+Known gaps (stated honestly): the bridge runs live in the stock V3.5.0 b16
 dedicated server on this machine (`.scratch` reflink copy, separate config
 and userdata): five guests loaded and ticked, the unmodified zdtd brains
 spawned bodies and fired, and shutdown disposes the host and its bots
 instead of faulting. Player join dispatch and the parachute glide need a
-real player and were not driven on V3.4.0; they remain b14/b9 evidence. The
-b18 live run is dated history in the same document. Evidence:
+real player and were not driven on V3.5.0; they remain b14/b9 evidence.
+Shutdown before the world finishes loading faulted on the accidental
+closed-stdin early-quit run and remains unproven. The b18 and b10 live
+runs are dated history in the same document. Evidence:
 `evidence/acceptance-1/`, `evidence/playtest-1/`, and
 `docs/ACCEPTANCE.md`. The host library and all sandbox guarantees are
 covered by the test suite.

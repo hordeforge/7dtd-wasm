@@ -1,6 +1,153 @@
 # Acceptance status
 
-## Live acceptance (2026-11-05): V3.4.0 b10
+## Live acceptance (2026-12-21): V3.5.0 b16
+
+The 0.8.0 modlet ran inside the stock V3.5.0 b16 dedicated server on this
+machine. The install was not touched: the run used a btrfs reflink copy
+under `.scratch/server-v350/game`, its own `-configfile` and
+`UserDataFolder`, EAC off, Navezgane, telnet 8092, game port 27030, one
+server at a time.
+
+Install identity: steamcmd app 294420, buildid `27247313`, depot 294422
+manifest `6598697385532241772`,
+`7DaysToDieServer_Data/Managed/Assembly-CSharp.dll` sha256
+`1c29d6724fb11d904658e9b3a866243f160f1810b9e2a4d4d861612a48fe667a`,
+11809792 bytes. Version tuple `(3,50,16)`, display `V 3.5.0 (b16)`. The
+Steam client is still V3.4.0 b10 (buildid `26309840`, client
+`Assembly-CSharp.dll` sha256
+`cb54022ccc862aa673e0ee55dafe67d842b364c8`); it was not re-extracted, and
+the live evidence here is the dedicated server.
+
+Build: `make dist GAME_DIR=<install> ZIG=<zig 0.17.1> DOTNET=<8.0.424>`
+staged the 0.8.0 modlet (Wasmtime 50.0.1) and five guests. The host has
+zig 0.17.1 and .NET SDK 8.0.134; the repo pins zig 0.17.1 and SDK 8.0.424,
+so the SDK came from `.scratch/dotnet/` and zig from `~/.zvm/0.17.1/zig`.
+
+The server was started with stdin held open (`tail -f /dev/null |`). A
+closed stdin makes the game start its quit path before `StartGame done`;
+the accidental run with that condition is the `prefix-server.log` row
+below and is not the acceptance run.
+
+```bash
+cd .scratch/server-v350/game
+tail -f /dev/null | LD_LIBRARY_PATH=$PWD/Mods/1_HordeForge_WasmHost/Native \
+  ./7DaysToDieServer.x86_64 -logfile ../logs/v350-081-server.log \
+  -batchmode -nographics -dedicated -configfile=../serverconfig.xml
+```
+
+Staged bundle (sha256): bridge `7a9307db40deb4a24236f00d1187f6f70a2bd25abfa343b9a670c0ccc60d5f8f`,
+host `f6c1edd1fe1e603e9a1c7b266c1dc59faa88738996ba9609b6d3657a587870eb`,
+`libwasmtime.so` `8b7c1d00e223f291a4b581077dff384466d97e3e7882a569edfeece15a0177b4`,
+hello `2966af3d1dbd6604ed8b17c2e1d0d01c796e9fdf5e0e6ac95212e8b1ec3766eb`,
+fps-bot `53009bbbdc500b9559005f625bcc491435632a0aa6fadb86f8efad91b5a3f0ce`,
+parachute `e719f30388cd7d578767464ca1fe53b569539f6c2c67631d67f0a4a400c83de0`,
+boss `59a53cf0828177c60e774bb4efbf057d02c007291fab2ef71788a8baf98f4a20`,
+boss-zig `d3780c83ac7d40bbf81ce346aaaa31461d955aa89449786565aafecb04b0cd16`.
+
+### Evidence
+
+Logs are the game's own output and stay under git-ignored `.scratch/`;
+paths are relative to the repo root.
+
+| File | sha256 | What it shows |
+|---|---|---|
+| `.scratch/server-v350/logs/v350-084-server.log` | `956c24316a17e696fe446556d968ad11e49b307cc16ec22bbc13b7baaa71c1bf` | the 0.8.0 run: five guests, both patches, sense and bots, shutdown hooks, clean exit status 0 |
+| `.scratch/server-v350/logs/v350-084-console.txt` | `68485b9923a67801add8e50ee4bc30e271cf366867ab32600024e4f7f7f4e581` | `version`, `wasm status`, `wasm list`, `shutdown` over one telnet session |
+| `.scratch/server-v350/logs/prefix-server.log` | `c2fab389b482878248ff710da30c595ac9702046b613bf3db750096a8c83f042` | accidental run with closed stdin: early quit during load, mod shutdown hooks ran, SIGSEGV after `OnApplicationQuit` |
+| `.scratch/targetcheck-v350.out` | `7e6ac5b208d287d05806c42700a7e703821866172c1635b492b8bec7277e642a` | `make bridge-check` on V3.5.0: 49 checks present |
+
+Decisive lines from `v350-084-server.log`:
+
+```
+INF [MODS]     Loaded Mod: 1_HordeForge_WasmHost (0.8.0)
+INF [WasmHost] started; loaded 5 module(s) from .../Mods/Wasm
+INF [WasmHost] limits: fuel/call 1000000, memory 4294967296 bytes, module cap 1048576 bytes, stack cap 1048576 bytes, guest stdio inherited no (shared config: .../Mods/Wasm/wasm.toml)
+INF [WasmHost] patched GameManager.Update
+INF [WasmHost] patched GameManager.RequestToSpawnPlayer
+INF [wasm/hello] hello mod alive at tick 151600 (world 7000)
+INF Chat (from '-non-player-', entity id '-1', to 'Global'): hello survivor from a wasm mod at tick 140000
+INF [WasmHost] bot spawned entity 195 for fps-bot at 0.0,60.0,0.0
+INF [WasmHost] bot 195 shot 196 dmg=12
+INF [WasmHost] bot 196 shot 195 dmg=24 head
+INF [WasmHost] heartbeat tick 152400, 5 module(s); dispatch: 0.12 ms last, 0.49 ms avg, 346.06 ms max over 1200 tick(s); 0 failure(s), 2 slow tick(s); failed since last heartbeat: none
+INF [WasmHost] released 4 bot(s) owned by fps-bot
+INF [WasmHost] released 4 bot(s) owned by parachute
+INF [WasmHost] shutting down after 152934 tick(s); dispatch: 0.08 ms last, 0.09 ms avg, 0.30 ms max over 534 tick(s); 0 failure(s), 2 slow tick(s)
+INF [wasm/hello] hello mod shutting down
+```
+
+Decisive lines from `v350-084-console.txt`:
+
+```
+*** Server version: V 3.5.0 (b16) Compatibility Version: V 3.5.0
+Mod 1_HordeForge_WasmHost: 0.8.0
+    boss (fuel/call 1000000, init tick 0, calls 152689, fuel used 305382, traps 0, fuel exhausted 0, errors 0)
+    boss-zig (fuel/call 1000000, init tick 0, calls 152689, fuel used 305382, traps 0, fuel exhausted 0, errors 0)
+    fps-bot (fuel/call 1000000, init tick 0, calls 152689, fuel used 19706516, traps 0, fuel exhausted 0, errors 0)
+    hello (fuel/call 1000000, init tick 0, calls 152689, fuel used 7921927, traps 0, fuel exhausted 0, errors 0)
+    parachute (fuel/call 1000000, init tick 0, calls 152689, fuel used 3667305, traps 0, fuel exhausted 0, errors 0)
+    sense snapshots dropped: fps-bot=149992, parachute=149992
+```
+
+The sense drop counter is the per-module 200 per second cap on snapshot
+builds, not a failure: both brains requested faster than the cap and kept
+firing on the snapshots they got. `sense failed` appears zero times in the
+run.
+
+### What this proves
+
+- The net48 bridge loads in a live stock V3.5.0 b16 dedicated server, the
+  Wasmtime native engine resolves from the staged modlet, and both Harmony
+  patches bind (`GameManager.Update`, `GameManager.RequestToSpawnPlayer`).
+- The host starts with five guests. Every guest initializes, receives
+  152689 calls, and stays inside its budget: `traps 0`, `fuel exhausted 0`,
+  `errors 0`.
+- The hello guest reads real world time (`world 7000` at tick 151600),
+  receives the shared TOML settings, and reaches global chat every 1000
+  ticks.
+- The unmodified zdtd `fps_bot` and `parachute` modules load against
+  V3.5.0, their brains get sense snapshots, the servant spawns 8
+  zombieSoldier bodies, and the brains drive them to fire: 404 `bot <id>
+  shot <id>` log lines, 60 of them headshots, with 292 more shot lines
+  suppressed by the servant's 10 per second log cap.
+- `make bridge-check` passes against the V3.5.0 dedicated install with all
+  49 checks present, and the net48 bridge compiles against it.
+- Shutdown runs the guest shutdown exports, despawns the servant's bots
+  while the world is intact, disposes the engine, and exits with status 0
+  and no fatal signal. `tools/targetcheck` still pins both ModEvents fields.
+- The tick rate is 20 TPS and dispatch settles low: 0.49 ms average over
+  the last 1200-tick window. Two ticks over the 25 ms warning threshold
+  (up to 346.06 ms) were startup ticks before the world finished loading.
+
+### V3.5.0 API change handled
+
+`EntityBuffs.AddBuff` gained a trailing `string instigatorItemName`
+parameter (`BuffStatus(string, int, bool, bool, float, string)`). The
+bridge's glide buff call now passes `string.Empty`, and `tools/targetcheck`
+pins the new signature. No other target the bridge binds changed. The
+`NetPackageAddRemoveBuff` wire change is outside the server-side bridge
+surface.
+
+### Still unproven on V3.5.0 b16
+
+- Player join dispatch. No player was in the world in this run. The join
+  hook is proven on b14/b9 only.
+- The parachute glide sequence end to end: it needs a falling player. The
+  module loads and ticks on V3.5.0; its scene was not reproduced here.
+- Windows in-game native loading (documented, not exercised).
+- Long-soak behavior (days of uptime, world saves, restarts).
+- Bot spawn placement: all 8 bots came out at the servant's
+  `0.0,60.0,0.0` fallback because the world spawn point was not ready when
+  the first sense/spawn fired. DM spawn-point placement was not re-tuned
+  here.
+- Shutdown before the world finishes loading. An accidental run whose
+  closed stdin started the game's quit path during load (`prefix-server.log`)
+  logged the mod's shutdown hooks, then died with SIGSEGV after
+  `OnApplicationQuit`; a stock V3.5.0 run under the same closed stdin
+  exited 0. The cause was not diagnosed. The acceptance run above is the
+  normal post-load shutdown.
+
+## Earlier run (2026-11-05): V3.4.0 b10
 
 The 0.6.0 modlet ran inside the stock V3.4.0 b10 dedicated server on this
 machine. The install was not touched: the run used a btrfs reflink copy
@@ -292,7 +439,7 @@ source also gives `wasm status` its per-module counters and the guest
 ## Earlier runs (V 3.1.0 b14, V3.2.0 b9)
 
 The sections below are dated history. Their claims are for those builds
-only; the V3.4.0 section at the top is the current status.
+only; the V3.5.0 section at the top is the current status.
 
 ### Attempt 1 (2026-08-24): SUCCESS in a docker container
 

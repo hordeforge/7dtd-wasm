@@ -74,15 +74,15 @@ running host and logged at start. Guests that spam are rate capped; the
 running drop totals surface in `wasm status` and every 100th dropped line is
 logged.
 
-## Verified game API surface (via tools/targetcheck; V3.4.0 b10)
+## Verified game API surface (via tools/targetcheck; V3.5.0 b16)
 
-Every row below was checked against the V3.4.0 b10 dedicated
-`Assembly-CSharp.dll` (sha256 `00a962dbb...`, 11752960 bytes) with
+Every row below was checked against the V3.5.0 b16 dedicated
+`Assembly-CSharp.dll` (sha256 `1c29d6724...`, 11809792 bytes) with
 `make bridge-check`, and the net48 bridge compiles against the same install.
-The live V3.4.0 acceptance run exercised the tick hook, the join hook patch,
+The live V3.5.0 acceptance run exercised the tick hook, the join hook patch,
 world time, settings, chat, the sense and sim-command surface with the
 unmodified zdtd brains, and the shutdown hooks. The join dispatch and the
-parachute glide were not driven on V3.4.0: no player was in the world.
+parachute glide were not driven on V3.5.0: no player was in the world.
 Those remain b14/b9 evidence, see [ACCEPTANCE.md](ACCEPTANCE.md).
 
 | Member | Verified signature |
@@ -110,7 +110,7 @@ Those remain b14/b9 evidence, see [ACCEPTANCE.md](ACCEPTANCE.md).
 | `EntityAlive.SetDead` | `void()` |
 | `EntityAlive.DamageEntity` | `int(DamageSource, int, bool, float)` |
 | `EntityAlive.equipment`, `EntityAlive.Buffs` | instance fields |
-| `EntityBuffs.AddBuff` | `BuffStatus(string, int, bool, bool, float)` |
+| `EntityBuffs.AddBuff` | `BuffStatus(string, int, bool, bool, float, string)` (the trailing instigator item name was added in V3.5.0) |
 | `EntityBuffs.RemoveBuff` | `void(string, int, bool)` |
 | `EntityBuffs.HasBuff` | `bool(string)` |
 | `Equipment.GetSlotCount` | `int()` instance (the grid length, 13) |
@@ -195,9 +195,10 @@ should track state across calls.
 bridge runs every guest's shutdown export, despawns the bots the servant
 created while the world is still intact, logs the run summary, and disposes
 the Wasmtime engine. `Shutdown` is idempotent, so the second event is a
-no-op. Both events fire in the acceptance run: without them a V3.4.0
-dedicated server with `fps-bot` loaded faulted with SIGSEGV after
-`OnApplicationQuit`; see [ACCEPTANCE.md](ACCEPTANCE.md).
+no-op. Both events fire in the acceptance run and the V3.5.0 five-guest
+run keeps the clean shutdown path: without them a V3.4.0 dedicated server
+with `fps-bot` loaded faulted with SIGSEGV after `OnApplicationQuit`; see
+[ACCEPTANCE.md](ACCEPTANCE.md).
 
 ## Settings
 
@@ -213,13 +214,14 @@ served to guests, so do not put secrets in them.
 
 ## Known gaps
 
-- The bridge and its guests have live evidence on the stock V3.4.0 b10
+- The bridge and its guests have live evidence on the stock V3.5.0 b16
   dedicated server: five guests loaded, ticked, read world time and settings,
   chatted, and the unmodified zdtd brains spawned bodies and fired through
   sense and sim commands. Shutdown now disposes the host and exits clean.
-  Player join dispatch and the parachute glide were not driven on V3.4.0
+  Player join dispatch and the parachute glide were not driven on V3.5.0
   because no player was in the world; those still rest on V 3.1.0 b14 and
-  V3.2.0 b9 evidence. The b18 run is dated history in the same document. See
+  V3.2.0 b9 evidence. The b18 and b10 runs are dated history in the same
+  document. See
   `evidence/acceptance-1/`, `evidence/playtest-1/`, and `docs/ACCEPTANCE.md`.
 - The b18 sense scan exposed a live bug the unit suite cannot reach: the
   pooled `EntityRecord` array was never constructed, so the first alive

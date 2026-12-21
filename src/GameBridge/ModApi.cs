@@ -63,9 +63,9 @@ namespace HordeForge.GameBridge
         /// <summary>
         /// Stops the host when the game tears down the world or the process.
         /// Without this the Wasmtime engine and the bots it spawned are still
-        /// alive after the game has cleaned up, and the V3.4.0 dedicated
-        /// server then faults on exit (SIGSEGV after OnApplicationQuit). The
-        /// game no longer needs either after these events, and BridgeHost
+        /// alive after the game has cleaned up, and the dedicated server then
+        /// faults on exit (seen as SIGSEGV after OnApplicationQuit on V3.4.0).
+        /// The game no longer needs either after these events, and BridgeHost
         /// shutdown despawns the bots while the world is still intact.
         /// </summary>
         private static void RegisterShutdownHooks()

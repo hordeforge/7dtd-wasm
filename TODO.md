@@ -15,6 +15,9 @@ dependency, not priority.
 - [x] Re-run `make bridge-check` and `make bridge` against V3.4.0 b10:
       all targets present, the bridge compiles, and a five-guest live run
       passes (sense path included) with a clean shutdown.
+- [x] Re-run `make bridge-check`, `make bridge` and `make dist` against
+      V3.5.0 b16: 49 targets present, the bridge compiles, and a five-guest
+      live run passes with bots firing and a clean shutdown.
 - [ ] Repeat acceptance on the workspace's container LAN host when
       convenient, to cover the non-docker deployment path.
 

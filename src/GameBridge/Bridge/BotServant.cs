@@ -391,8 +391,9 @@ namespace HordeForge.GameBridge.Bridge
                 if (armed)
                 {
                     // netSync true so the client sees the buff the
-                    // slow-fall patch keys on.
-                    alive.Buffs.AddBuff(GlideBuffName, 0, true, false, -1f);
+                    // slow-fall patch keys on. The trailing instigator item
+                    // name is empty: no item applied this buff.
+                    alive.Buffs.AddBuff(GlideBuffName, 0, true, false, -1f, string.Empty);
                     WriteCapped("glidebuff/" + netId, "glide buff applied " + GlideBuffName + " to " + netId +
                             " has=" + alive.Buffs.HasBuff(GlideBuffName));
                 }
