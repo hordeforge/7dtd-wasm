@@ -34,7 +34,7 @@ make test TEST_FILTER='FullyQualifiedName~WasmModHostTests'   # one test or clas
 make test-list     # every test name a TEST_FILTER can match
 make test-tools    # tools/*.py unit tests only, in under a second
 make test-tools TOOLS_PATTERN='test_doccheck.py'              # one tools test file
-make tools-check   # the tools half of check-ci: four Python gates + ruff
+make tools-check   # the tools half of check-ci: four Python gates, ruff, uv check
 make shell-check   # lint the evidence shell scripts with shellcheck
 make samples-check # guest lint gate: rustc + clippy warnings are build errors
 make fixtures      # if you touched samples/ or guests; also needs zig and ZDTD_SERVER
@@ -66,8 +66,8 @@ server install. `make help` lists every target and what it needs.
 
 The gate is split by what a change touches, so you do not pay for the half you
 did not edit. A change under `tools/` runs `make tools-check` (the four Python
-gates, their unit tests, and ruff): no .NET SDK, no Rust toolchain, no game
-install, under a second. A change to the bash under `evidence/` runs
+gates, their unit tests, ruff, and the type check): no .NET SDK, no Rust
+toolchain, no game install. A change to the bash under `evidence/` runs
 `make shell-check`, the shellcheck gate `check-ci` also calls. The two cannot
 drift apart.
 

@@ -108,6 +108,14 @@ define require_ruff
 	  exit 1; }
 endef
 
+# uv runs the type check: it fetches the pinned ty, so nothing else is installed.
+define require_uv
+	@command -v uv >/dev/null 2>&1 || { \
+	  echo "make: uv not found on PATH."; \
+	  echo "  The type check needs it: https://docs.astral.sh/uv/"; \
+	  exit 1; }
+endef
+
 # shellcheck is the evidence scripts' lint and format gate, the same role
 # ruff fills for tools/*.py. The scripts under evidence/ drive a live
 # dedicated server (steamcmd install, telnet session, log scraping) and
@@ -217,6 +225,9 @@ RUSTUP ?= rustup
 # Makefile carrying a quoted regex that silently prints nothing.
 RUFF_VERSION = $(shell $(PYTHON) tools/pinned.py ruff)
 
+# The type checker `uv check` downloads and runs. This is its only declaration.
+TY_VERSION := 1.5.0
+
 SLN = HordeForge.WasmHost.sln
 
 # Wasmtime NuGet version as resolved into the committed lock file, so the
@@ -254,7 +265,7 @@ help:
 	@echo "  make test-tools TOOLS_PATTERN='test_doccheck.py'"
 	@echo "                      run only the tools test file(s) matching a glob"
 	@echo "  make tools-check    the tools half of check-ci: the four Python gates,"
-	@echo "                      the tools unit tests, and the ruff lint and format gates"
+	@echo "                      the tools unit tests, ruff lint and format, and uv check"
 	@echo "  make shell-check    lint the evidence shell scripts (shellcheck)"
 	@echo "  make toolchain      populate the in-project rustup toolchain (.cargo/, .rustup/)"
 	@echo "  make samples        compile guest mods and fixtures (wasm32-wasip1)"
@@ -335,8 +346,9 @@ test-tools:
 	$(PYTHON) -m unittest discover -s tools -p $(TOOLS_PATTERN)
 
 # Everything check-ci runs against tools/ and nothing else: the four Python
-# gates, their unit tests, and the ruff lint and format checks. check-ci calls
-# this target, so the two cannot drift apart.
+# gates, their unit tests, the ruff lint and format checks, and the type check
+# (which covers evidence/ too). check-ci calls this target, so the two cannot
+# drift apart.
 tools-check:
 	$(call require_python)
 	$(PYTHON) tools/doccheck.py
@@ -347,6 +359,8 @@ tools-check:
 	$(call require_ruff)
 	ruff check tools
 	ruff format --check tools
+	$(call require_uv)
+	uv check --no-project --ty-version $(TY_VERSION) --preview-features check-command
 
 # Lint gate for the bash under evidence/. Runs on the same commit as the
 # Python gate, in the same unit of work, and in check-ci next to the ruff

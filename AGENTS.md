@@ -54,7 +54,7 @@ capability requirements as PRDs (`docs/prds/`); see the templates there.
 make build          # host library + tests (net8)
 make test           # host test suite (needs prebuilt fixtures in tests/fixtures)
 make test-tools     # tools/*.py unit tests only (no .NET, no Rust, no game install)
-make tools-check    # the tools half of check-ci: Python gates + ruff
+make tools-check    # the tools half of check-ci: Python gates, ruff, uv check
 make shell-check    # lint the evidence shell scripts (shellcheck)
 make toolchain      # once per clone: fills .cargo/ and .rustup/ (no system-wide Rust)
 make fixtures       # rebuild guest fixtures from samples/ and stage them
@@ -64,7 +64,7 @@ make dist           # assemble dist/Mods/1_HordeForge_WasmHost + sample guests
 make pack           # pack the host library as a NuGet package under artifacts/
 make check          # everything check-ci runs, plus bridge and bridge-check
 make check-ci       # doccheck, versioncheck, packcheck, apicheck, the tools
-                    # unit tests, ruff lint, shellcheck, samples-check, boss,
+                    # unit tests, ruff lint, uv check, shellcheck, samples-check, boss,
                     # boss-zig, build, test, pack (what CI runs)
 ```
 
