@@ -19,7 +19,7 @@ def repo(tmp: pathlib.Path) -> pathlib.Path:
     (tmp / "src" / "HordeForge.WasmHost").mkdir(parents=True)
     (tmp / "samples").mkdir()
     (tmp / "pyproject.toml").write_text(
-        '[tool.ruff]\nrequired-version = "==0.16.4"\n', encoding="utf-8"
+        '[tool.ruff]\nrequired-version = "==0.17.8"\n', encoding="utf-8"
     )
     (tmp / "samples" / "rust-toolchain.toml").write_text(
         '[toolchain]\nchannel = "1.97.1"\n', encoding="utf-8"
@@ -41,7 +41,7 @@ def repo(tmp: pathlib.Path) -> pathlib.Path:
 class PinsTest(unittest.TestCase):
     def test_reads_each_pin_from_its_declaring_file(self):
         root = repo(pathlib.Path(tempfile.mkdtemp()))
-        self.assertEqual(pinned.ruff_version(root), "0.16.4")
+        self.assertEqual(pinned.ruff_version(root), "0.17.8")
         self.assertEqual(pinned.wasmtime_version(root), "44.0.0")
         self.assertEqual(pinned.rust_version(root), "1.97.1")
 
